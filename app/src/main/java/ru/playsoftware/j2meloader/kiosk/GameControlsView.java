@@ -23,8 +23,11 @@ import javax.microedition.util.ContextHolder;
 public class GameControlsView extends View {
 	// ---- Ajustes faciles de cambiar ----
 	// El boton "menu" abre un menu propio (Continuar / Salir): este juego no usa softkeys en los niveles.
-	/** true: el boton pausa llama a pauseApp()/startApp() del MIDlet; false: envia la softkey derecha. */
-	private static final boolean PAUSE_USES_MIDLET_PAUSE = true;
+	/**
+	 * false: el boton pausa envia la softkey derecha (-7), que es la tecla con la que Bounce Tales
+	 * abre su menu de pausa durante el nivel. true: pausa el MIDlet (pauseApp) en su lugar.
+	 */
+	private static final boolean PAUSE_USES_MIDLET_PAUSE = false;
 	private static final int PAUSE_KEY = javax.microedition.lcdui.Canvas.KEY_SOFT_RIGHT;
 	/** Opacidad de los controles (0-255). */
 	private static final int ALPHA = 110;
@@ -34,6 +37,7 @@ public class GameControlsView extends View {
 	private static final int ACTION_FIRE = 2;
 	private static final int ACTION_PAUSE = 3;
 	private static final int ACTION_MENU = 4;
+	private static final int ACTION_STAR = 5;
 
 	private static final int DIR_LEFT = 1;
 	private static final int DIR_RIGHT = 2;
@@ -52,12 +56,13 @@ public class GameControlsView extends View {
 	private final float[] fireC = new float[3];  // x, y, r
 	private final float[] pauseC = new float[3];
 	private final float[] menuC = new float[3];
+	private final float[] starC = new float[3];  // boton * (cambio de forma)
 
 	/** pointerId -> accion */
 	private final SparseIntArray pointers = new SparseIntArray();
 	private int joyPointerId = -1;
 	private int heldDirs = 0;
-	private boolean firePressed, pausePressed, menuPressed;
+	private boolean firePressed, pausePressed, menuPressed, starPressed;
 
 	public GameControlsView(Context context) {
 		super(context);
@@ -84,6 +89,11 @@ public class GameControlsView extends View {
 		fireC[1] = h - margin - r;
 		fireC[2] = r;
 
+		float sr = r * 0.8f;
+		starC[0] = fireC[0] - r - sr - 18 * density;
+		starC[1] = fireC[1] + r - sr;
+		starC[2] = sr;
+
 		float small = r * 0.62f;
 		menuC[0] = w - margin - small;
 		menuC[1] = margin + small;
@@ -101,6 +111,9 @@ public class GameControlsView extends View {
 		// A
 		drawCircle(c, fireC[0], fireC[1], fireC[2], firePressed);
 		drawLabel(c, "A", fireC[0], fireC[1], fireC[2] * 0.9f);
+		// * (cambio de forma)
+		drawCircle(c, starC[0], starC[1], starC[2], starPressed);
+		drawAsterisk(c);
 		// pausa
 		drawCircle(c, pauseC[0], pauseC[1], pauseC[2], pausePressed);
 		drawPauseIcon(c);
@@ -123,6 +136,23 @@ public class GameControlsView extends View {
 		text.setAlpha(ALPHA + 100);
 		text.setTextSize(size);
 		c.drawText(s, x, y + size * 0.35f, text);
+	}
+
+	private void drawAsterisk(Canvas c) {
+		fill.setStyle(Paint.Style.STROKE);
+		fill.setStrokeWidth(3 * density);
+		fill.setStrokeCap(Paint.Cap.ROUND);
+		fill.setColor(0xFFFFFFFF);
+		fill.setAlpha(ALPHA + 100);
+		float len = starC[2] * 0.5f;
+		for (int i = 0; i < 3; i++) {
+			double ang = Math.toRadians(90 + 60 * i);
+			float dx = (float) (Math.cos(ang) * len);
+			float dy = (float) (Math.sin(ang) * len);
+			c.drawLine(starC[0] - dx, starC[1] - dy, starC[0] + dx, starC[1] + dy, fill);
+		}
+		fill.setStyle(Paint.Style.FILL);
+		fill.setStrokeWidth(0);
 	}
 
 	private void drawPauseIcon(Canvas c) {
@@ -160,6 +190,7 @@ public class GameControlsView extends View {
 		float pad = 10 * density;
 		if (inCircle(menuC, x, y, pad)) return ACTION_MENU;
 		if (inCircle(pauseC, x, y, pad)) return ACTION_PAUSE;
+		if (inCircle(starC, x, y, pad)) return ACTION_STAR;
 		if (inCircle(fireC, x, y, pad)) return ACTION_FIRE;
 		float dx = x - joyCx, dy = y - joyCy;
 		float r = joyRadius * 1.35f; // zona de agarre un poco mayor que el dibujo
@@ -222,6 +253,10 @@ public class GameControlsView extends View {
 				firePressed = true;
 				sendKey(javax.microedition.lcdui.Canvas.KEY_FIRE, true);
 				break;
+			case ACTION_STAR:
+				starPressed = true;
+				sendKey(javax.microedition.lcdui.Canvas.KEY_STAR, true);
+				break;
 			case ACTION_PAUSE:
 				pausePressed = true;
 				if (PAUSE_USES_MIDLET_PAUSE) {
@@ -258,6 +293,10 @@ public class GameControlsView extends View {
 				firePressed = false;
 				sendKey(javax.microedition.lcdui.Canvas.KEY_FIRE, false);
 				break;
+			case ACTION_STAR:
+				starPressed = false;
+				sendKey(javax.microedition.lcdui.Canvas.KEY_STAR, false);
+				break;
 			case ACTION_PAUSE:
 				pausePressed = false;
 				if (!PAUSE_USES_MIDLET_PAUSE) {
@@ -280,7 +319,8 @@ public class GameControlsView extends View {
 		setDirs(0);
 		if (firePressed) sendKey(javax.microedition.lcdui.Canvas.KEY_FIRE, false);
 		if (pausePressed && !PAUSE_USES_MIDLET_PAUSE) sendKey(PAUSE_KEY, false);
-		firePressed = pausePressed = menuPressed = false;
+		if (starPressed) sendKey(javax.microedition.lcdui.Canvas.KEY_STAR, false);
+		firePressed = pausePressed = menuPressed = starPressed = false;
 		invalidate();
 	}
 
