@@ -49,6 +49,7 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.Toast;
 
@@ -94,6 +95,8 @@ import ru.playsoftware.j2meloader.BuildConfig;
 import ru.playsoftware.j2meloader.R;
 import ru.playsoftware.j2meloader.config.Config;
 import ru.playsoftware.j2meloader.databinding.ActivityMicroBinding;
+import ru.playsoftware.j2meloader.kiosk.GameControlsView;
+import ru.playsoftware.j2meloader.kiosk.KioskConfig;
 import ru.playsoftware.j2meloader.util.Constants;
 import ru.playsoftware.j2meloader.util.LogUtils;
 
@@ -118,6 +121,7 @@ public class MicroActivity extends AppCompatActivity {
 	private int toolbarHeight;
 	private int menuKey;
 	private String appPath;
+	private boolean kioskPaused;
 
 	public ActivityMicroBinding binding;
 
@@ -141,6 +145,12 @@ public class MicroActivity extends AppCompatActivity {
 		statusBarEnabled = sp.getBoolean(PREF_STATUSBAR, false);
 		cutoutsEnabled = sp.getBoolean(PREF_ADD_CUTOUT_AREA, false) &&
 				Build.VERSION.SDK_INT >= Build.VERSION_CODES.P;
+		if (KioskConfig.ENABLED) {
+			// Modo quiosco: sin barra de herramientas ni barra de estado, y se dibuja bajo el notch
+			actionBarEnabled = false;
+			statusBarEnabled = false;
+			cutoutsEnabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P;
+		}
 		setupInsets();
 		if (sp.getBoolean(PREF_KEEP_SCREEN, false)) {
 			getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -199,6 +209,12 @@ public class MicroActivity extends AppCompatActivity {
 				orientation = ORIENTATION_PORTRAIT;
 			}
 		}
+		if (KioskConfig.ENABLED) {
+			// Siempre horizontal + joystick/pausa/menu propios encima del juego
+			orientation = ORIENTATION_LANDSCAPE;
+			binding.midletFrame.addView(new GameControlsView(this), new FrameLayout.LayoutParams(
+					ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+		}
 		setOrientation(orientation);
 		pauseDisabled = microLoader.isPauseDisabled();
 		menuKey = microLoader.getMenuKeyCode();
@@ -225,6 +241,7 @@ public class MicroActivity extends AppCompatActivity {
 	public void onResume() {
 		super.onResume();
 		visible = true;
+		kioskPaused = false;
 		if (!pauseSuppressed) {
 			MidletThread.resumeApp();
 		}
@@ -416,6 +433,20 @@ public class MicroActivity extends AppCompatActivity {
 		return visible;
 	}
 
+	public boolean isKioskPaused() {
+		return kioskPaused;
+	}
+
+	/** Boton de pausa del modo quiosco: pausa o reanuda el MIDlet. */
+	public void setKioskPaused(boolean paused) {
+		kioskPaused = paused;
+		if (paused) {
+			MidletThread.pauseApp();
+		} else {
+			MidletThread.resumeApp();
+		}
+	}
+
 	public void setPauseSuppressed(boolean pauseSuppressed) {
 		this.pauseSuppressed = pauseSuppressed;
 	}
@@ -428,12 +459,14 @@ public class MicroActivity extends AppCompatActivity {
 					hideSoftInput();
 					MidletThread.destroyApp();
 				})
-				.setNeutralButton(R.string.action_settings, (d, w) -> {
-					hideSoftInput();
-					Config.startApp(this, appName, appPath, true);
-					MidletThread.destroyApp();
-				})
 				.setNegativeButton(android.R.string.cancel, null);
+		if (!KioskConfig.ENABLED) {
+			alertBuilder.setNeutralButton(R.string.action_settings, (d, w) -> {
+				hideSoftInput();
+				Config.startApp(this, appName, appPath, true);
+				MidletThread.destroyApp();
+			});
+		}
 		alertBuilder.create().show();
 	}
 
@@ -457,6 +490,9 @@ public class MicroActivity extends AppCompatActivity {
 
 	@Override
 	public void openOptionsMenu() {
+		if (KioskConfig.ENABLED) {
+			return; // no se muestra el menu de J2ME Loader
+		}
 		if (!actionBarEnabled && current instanceof Canvas) {
 			showSystemUI();
 		}
@@ -484,7 +520,11 @@ public class MicroActivity extends AppCompatActivity {
 	public boolean onKeyUp(int keyCode, KeyEvent event) {
 		if ((keyCode == menuKey || keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_MENU)
 				&& (event.getFlags() & (KeyEvent.FLAG_LONG_PRESS | KeyEvent.FLAG_CANCELED)) == 0) {
-			openOptionsMenu();
+			if (KioskConfig.ENABLED) {
+				showExitConfirmation(); // Atras = preguntar si salir
+			} else {
+				openOptionsMenu();
+			}
 			return true;
 		}
 		return super.onKeyUp(keyCode, event);
