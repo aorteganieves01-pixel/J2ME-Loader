@@ -104,4 +104,7 @@
     <style name="TextViewVendor" parent="Widget.AppCompat.TextView" >
     </style>
 
+
+    <!-- Actividad invisible que solo prepara el juego y lo lanza -->
+    <style name="KioskLauncherTheme" parent="@android:style/Theme.Translucent.NoTitleBar" />
 </resources>
