@@ -437,6 +437,31 @@ public class MicroActivity extends AppCompatActivity {
 		return kioskPaused;
 	}
 
+	/** Boton de menu del modo quiosco: pausa el juego y muestra un menu sencillo. */
+	public void showKioskMenu() {
+		if (!KioskConfig.ENABLED) {
+			return;
+		}
+		setKioskPaused(true);
+		final boolean[] exiting = {false};
+		String[] items = {"Continuar", "Salir del juego"};
+		AlertDialog.Builder b = new AlertDialog.Builder(this);
+		b.setTitle(KioskConfig.APP_NAME)
+				.setItems(items, (d, which) -> {
+					if (which == 1) {
+						exiting[0] = true;
+						hideSoftInput();
+						MidletThread.destroyApp();
+					}
+				})
+				.setOnDismissListener(d -> {
+					if (!exiting[0] && kioskPaused) {
+						setKioskPaused(false);
+					}
+				});
+		b.create().show();
+	}
+
 	/** Boton de pausa del modo quiosco: pausa o reanuda el MIDlet. */
 	public void setKioskPaused(boolean paused) {
 		kioskPaused = paused;
