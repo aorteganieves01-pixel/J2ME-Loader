@@ -44,77 +44,24 @@
         android:usesCleartextTraffic="true"
         tools:targetApi="33"
         tools:ignore="RtlEnabled">
+        <!-- MODO QUIOSCO: unica puerta de entrada de la app; abre Bounce Tales directo -->
         <activity
-            android:name=".MainActivity"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
+            android:name=".kiosk.KioskLauncherActivity"
             android:exported="true"
-            android:launchMode="singleTask">
+            android:label="Bounce Tales"
+            android:theme="@style/KioskLauncherTheme">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data android:mimeType="application/java" />
-                <data android:mimeType="application/java-archive" />
-                <data android:mimeType="application/x-java-archive" />
-                <data android:mimeType="text/vnd.sun.j2me.app-descriptor" />
-                <data android:host="*" />
-                <data android:scheme="file" />
-                <data android:scheme="content" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data android:mimeType="text/vnd.sun.j2me.app-descriptor" />
-                <data android:host="*" />
-                <data android:scheme="http" />
-                <data android:scheme="https" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data android:mimeType="*/*" />
-                <data android:host="*" />
-                <data android:scheme="file" />
-                <data android:scheme="content" />
-                <data android:pathPattern="/.*.jar" />
-                <data android:pathPattern="/.*..*.jar" />
-                <data android:pathPattern="/.*..*..*.jar" />
-                <data android:pathPattern="/.*..*..*..*.jar" />
-                <data android:pathPattern="/.*.JAR" />
-                <data android:pathPattern="/.*..*.JAR" />
-                <data android:pathPattern="/.*..*..*.JAR" />
-                <data android:pathPattern="/.*..*..*..*.JAR" />
-                <data android:pathPattern="/.*.jad" />
-                <data android:pathPattern="/.*..*.jad" />
-                <data android:pathPattern="/.*..*..*.jad" />
-                <data android:pathPattern="/.*..*..*..*.jad" />
-                <data android:pathPattern="/.*.JAD" />
-                <data android:pathPattern="/.*..*.JAD" />
-                <data android:pathPattern="/.*..*..*.JAD" />
-                <data android:pathPattern="/.*..*..*..*.JAD" />
-                <data android:pathPattern="/.*.kjx" />
-                <data android:pathPattern="/.*..*.kjx" />
-                <data android:pathPattern="/.*..*..*.kjx" />
-                <data android:pathPattern="/.*..*..*..*.kjx" />
-                <data android:pathPattern="/.*.KJX" />
-                <data android:pathPattern="/.*..*.KJX" />
-                <data android:pathPattern="/.*..*..*.KJX" />
-                <data android:pathPattern="/.*..*..*..*.KJX" />
-            </intent-filter>
         </activity>
+        <!-- La lista de apps de J2ME Loader sigue en el codigo pero ya no es accesible desde fuera -->
+        <activity
+            android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
+            android:exported="false"
+            android:launchMode="singleTask" />
         <activity
             android:name=".config.ConfigActivity"
             android:exported="true"
@@ -127,6 +74,7 @@
             android:exported="false"
             android:theme="@style/AppTheme.NoActionBar"
             android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|uiMode"
+            android:screenOrientation="sensorLandscape"
             android:process=":midlet" />
         <activity android:name=".settings.SettingsActivity"
             android:exported="false">
