@@ -12,7 +12,7 @@ android {
     namespace 'ru.playsoftware.j2meloader'
 
     defaultConfig {
-        applicationId "ru.playsoftware.j2meloader"
+        applicationId "mx.bouncetales.game"
         minSdk MIN_SDK
         targetSdk TARGET_SDK
         versionCode 103
@@ -47,7 +47,6 @@ android {
             signingConfig signingConfigs.release
         }
         debug {
-            applicationIdSuffix '.debug'
             jniDebuggable true
             multiDexEnabled true
             multiDexKeepProguard file('multidex-config.pro')
